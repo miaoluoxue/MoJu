@@ -6,6 +6,30 @@ MoJu turns a Codex task into a set of checks you can review. Have Claude define 
 
 For example, instead of asking for “better CSV support,” require that fields containing Chinese text, commas and line breaks survive a round trip. Ask Codex for test results, then verify with a different sample.
 
+## [Download 1.5 Beta](https://github.com/miaoluoxue/MoJu/releases/tag/v1.5.0-beta.1)
+
+Windows: put the wheel and `install.ps1` in an empty directory, inspect and run `./install.ps1`, then use `.venv/Scripts/moju.exe`. Elsewhere run `python -m pip install ./moju_codex-1.5.0b1-py3-none-any.whl` in a venv. Alternatively import `moju.skill`. Inspect the new job before running it. `resume` and `start` can modify files and incur charges.
+
+```sh
+moju init "Fix CSV export" --root ../my-app --job ../demo --item "Round-trip quoted fields" --limit 3
+moju status --job ../demo
+moju resume --root ../my-app --job ../demo
+moju review --job ../demo
+moju dashboard ../demo -o report.html
+```
+
+```python
+from moju import MoJu
+agent = MoJu('../my-app', '../demo')
+print(agent.status())
+```
+
+`start` combines init and execution. `stop --job ../demo` pauses between turns. `resume` starts a fresh CLI session from job history. After a crash inspect processes and changes before removing a stale running.lock. Dashboard files are offline snapshots; choose a new output name. `--model` selects a CLI model. `--token-limit` checks reported usage between turns, not a hard spend cap.
+
+Only use `--verify --rounds 2` in a trusted isolated environment: it executes project tests including model edits on the host. Retries require a self-reported pass followed by independent unittest failure (7). Empty, skipped or repeated failures and exhausted budgets stop the loop.
+
+`moju batch --root ../my-app --out ../parallel --workers 2 --task "Fix CSV" --task "Fix UI"` creates separate worktrees from committed HEAD without merging or cleaning up. For a one-shot bridge put `{"goal":"Fix CSV"}` in request.json in a separate exchange directory. Run `moju bridge --share ../exchange --root ../my-app --job ../fresh` locally, review and type APPROVE. The result.json status ok only reflects a self-reported pass.
+
 ## Quick start
 
 Use Python 3.9+, Git and a configured [Codex CLI](https://github.com/openai/codex). Replace `python` with `py -3` on Windows or `python3` on macOS/Linux if needed.

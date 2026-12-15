@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible problem with MoJu.
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: Remove credentials, private paths, personal information and confidential content before posting.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include MoJu version, OS, Python version and installation method.
+      placeholder: MoJu 1.5.0b1, Windows 11, Python 3.13, wheel
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example and the exact commands or skill steps.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted moju doctor output and errors
+      render: text

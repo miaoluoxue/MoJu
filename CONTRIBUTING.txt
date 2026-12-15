@@ -1,0 +1,24 @@
+Contributing to MoJu 1.5.0b1
+
+Before submitting code, documentation or skill changes, discuss licensing with
+maintainers. In particular, agree in writing on whether and how maintainers
+may use your work commercially or grant commercial licenses to others.
+Submitting a patch alone does not transfer copyright or grant commercial rights.
+
+Only contribute work you have authority to share under the project's terms.
+Identify third-party material, its source and its license. Preserve copyright,
+license and third-party notices, and clearly mark changes and their dates.
+See LICENSE and THIRD_PARTY_NOTICES. Commercial use of MoJu requires separate
+prior written permission from the licensor. A discussion is not permission.
+
+Use Python 3.9 or newer. Keep changes focused and add a regression test for
+bug fixes. From the project root in a virtual environment, run:
+
+    python -m unittest discover -s tests
+    python -m pip wheel --no-deps --wheel-dir dist .
+    python build_skill.py
+
+After installation, run moju doctor. On Windows, .\install.ps1 creates a
+local .venv, installs the adjacent beta wheel if present or the source tree
+otherwise, and runs this check. Report the platforms and Python versions you
+tested. Remove secrets and private data from examples and diagnostic output.

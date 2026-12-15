@@ -6,6 +6,7 @@ if __name__ == '__main__':
     (base/'dist').mkdir(exist_ok=True)
     with ZipFile(base/'dist/moju.skill','w',ZIP_DEFLATED) as z:
         z.write(base/'skills/moju/SKILL.md','moju/SKILL.md')
-        z.write(base/'moju.py','moju/scripts/moju.py')
+        for module in ('moju','moju_jobs','moju_batch','moju_panel'):
+            z.write(base/(module+'.py'),'moju/scripts/'+module+'.py')
         for name in ('LICENSE','THIRD_PARTY_NOTICES'):
             z.write(base/name,'moju/'+name)

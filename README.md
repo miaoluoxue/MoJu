@@ -6,6 +6,30 @@ MoJu 把一次 Codex 开发任务拆成可核对的验收项。你可以让 Clau
 
 例如，修复 CSV 导出时，把“支持中文”写成“含中文、逗号和换行的字段，导出后重新读入应与原值相同”。Codex 提交测试证据，你或 Claude 再用另一组数据复核。
 
+## [1.5 Beta 下载](https://github.com/miaoluoxue/MoJu/releases/tag/v1.5.0-beta.1)
+
+Windows：把 `install.ps1` 和 Wheel 放到同一个空目录，检查脚本后运行 `./install.ps1`，再用 `.venv/Scripts/moju.exe`。其他平台在虚拟环境运行 `python -m pip install ./moju_codex-1.5.0b1-py3-none-any.whl`。也可直接导入 `moju.skill`。以下为新版任务模式，先创建再复核合同；`resume` 和 `start` 会写项目、消耗额度。
+
+```sh
+moju init "Fix CSV export" --root ../my-app --job ../demo --item "Round-trip quoted fields" --limit 3
+moju status --job ../demo
+moju resume --root ../my-app --job ../demo
+moju review --job ../demo
+moju dashboard ../demo -o report.html
+```
+
+```python
+from moju import MoJu
+agent = MoJu('../my-app', '../demo')
+print(agent.status())
+```
+
+`start` 合并初始化和执行。`stop --job ../demo` 在下一轮前暂停；`resume` 读取记录开启新会话，不复原模型上下文。意外中断须先检查进程和差异，确认停止后才可移除残留 running.lock。看板是本地快照，重新生成需换文件名。`--model` 选择当前 CLI 支持的模型。`--token-limit` 在轮次之间检查已报告用量，不能限制单轮费用。
+
+仅在可信隔离环境显式使用 `--verify --rounds 2`：会在宿主机执行项目及模型修改后的 unittest 代码。仅在模型报告通过而独立测试失败（7）时才返工；空测试、跳过、重复失败或预算不足则停止。
+
+`moju batch --root ../my-app --out ../parallel --workers 2 --task "Fix CSV" --task "Fix UI"` 从已提交的 HEAD 创建独立工作树，不自动合并或清理。跨环境时，在独立交换目录写入 `request.json`，内容为 `{"goal":"Fix CSV"}`，本机执行 `moju bridge --share ../exchange --root ../my-app --job ../fresh`，核对后输入 APPROVE。每个交换目录仅一次，result.json 的 ok 只表示模型自报成功。
+
 ## 快速开始
 
 需要 Python 3.9+、Git 和配置好的 [Codex CLI](https://github.com/openai/codex)。以下示例使用 `python`；Windows 可换成 `py -3`，macOS/Linux 可换成 `python3`。
