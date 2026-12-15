@@ -1,21 +1,12 @@
-MIT License
+MoJu 非商业使用许可 1.0 | Source Available — Commercial use requires prior written permission
+Copyright (c) 2026 落雪喵 (miaoluoxue)
 
-Copyright (c) 2026 落雪喵
+一、范围。本许可仅适用于许可人有权授权并按此许可发布的 MoJu 代码、技能指令及随附材料（下称本软件）。第三方材料依原许可处理，见 THIRD_PARTY_NOTICES。本许可不撤回任何已经有效授予的 MIT 许可，也不限制法律赋予的不可排除权利。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+二、免费许可。在遵守本条款期间，许可人授予您全球性、非独占、免费的权利，仅为非商业目的运行、研究、复制、修改本软件及免费分发原版或修改版。分发时必须保留版权、许可及第三方声明，显著标明修改内容与日期，不得暗示获得官方认可，不得向他人授予超出本许可的权利。接收人按照本许可直接获得许可人对其材料的授权。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+三、商业用途。以直接或间接获得经营利益、报酬或商业优势为目的的使用，必须事先取得许可人另行书面授权。包括企业内部生产经营、开发或维护商业产品、收费外包、转售、商业集成、收费或广告支持的托管服务；无论是否修改、更名、对工具本身收费，或通过命令行、Python 接口、Skill 等方式使用。纯个人学习、非商业教学研究和非营利兴趣项目不在此限。商业与非商业混合使用须取得商业授权。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+四、权利保留。许可人保留自行商业使用、发行商业版本、向第三方另行授权以及未明确授予的其他权利。申请渠道：https://github.com/miaoluoxue/MoJu/issues （请勿公开敏感信息）。提交申请或未获答复不构成许可。许可人不因您使用本软件而取得您独立产出的所有权；输出中如含本软件受保护内容，仍须遵守相应许可。此规定不免除商业使用工具前取得授权的义务。
+
+五、终止与责任。违反本许可时本许可授予违规方的权利自动终止，须停止未经授权的使用和分发。在适用法律允许的最大范围内，本软件按现状提供，不作适销性、特定用途适用性、不侵权或其他担保。许可人不对使用或无法使用本软件所致损失承担责任。使用者应独立核验结果，遵守所接入服务的条款并承担相关费用。
