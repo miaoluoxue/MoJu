@@ -249,7 +249,7 @@ def _turn(a,cli,flags,root,out,data,brief,selected):
 
 
 
-__version__ = '2.0.0rc1'
+__version__ = '2.0.0'
 __all__ = ['doctor','probe','run','Result','MoJu']
 from dataclasses import dataclass
 from typing import Optional, Union

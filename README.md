@@ -6,11 +6,11 @@ MoJu 把一次 Codex 开发任务拆成可核对的验收项。你可以让 Clau
 
 例如，修复 CSV 导出时，把“支持中文”写成“含中文、逗号和换行的字段，导出后重新读入应与原值相同”。Codex 提交测试证据，你或 Claude 再用另一组数据复核。
 
-## MoJu 2.0 RC1 · 本地候选版
+## [MoJu 2.0.0 · 正式版下载](https://github.com/miaoluoxue/MoJu/releases/tag/v2.0.0)
 
 新项目用 `moju plan --root ROOT --job JOB "需求" --item "A1:验收标准"`，先读 [闭环操作说明](skills/moju/SKILL.md) 再批准计划；仅 `plan` 不调用模型。以下为仍可使用的旧版入口。
 
-Windows：把 `install.ps1` 和 Wheel 放到同一个空目录，检查脚本后运行 `./install.ps1`，再用 `.venv/Scripts/moju.exe`。其他平台在虚拟环境运行 `python -m pip install ./moju_codex-2.0.0rc1-py3-none-any.whl`。也可直接导入 `moju.skill`。以下为新版任务模式，先创建再复核合同；`resume` 和 `start` 会写项目、消耗额度。
+Windows：把 `install.ps1` 和 Wheel 放到同一个空目录，检查脚本后运行 `./install.ps1`，再用 `.venv/Scripts/moju.exe`。其他平台在虚拟环境运行 `python -m pip install ./moju_codex-2.0.0-py3-none-any.whl`。也可直接导入 `moju.skill`。以下为新版任务模式，先创建再复核合同；`resume` 和 `start` 会写项目、消耗额度。
 
 ```sh
 moju init "Fix CSV export" --root ../my-app --job ../demo --item "Round-trip quoted fields" --limit 3
