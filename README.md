@@ -1,117 +1,93 @@
-# MoJu 莫聚
+# MoJu 莫聚 2.0.0
 
-简体中文 · [English](README.en.md) · [非商业许可证](LICENSE)
+[下载安装包](https://github.com/miaoluoxue/MoJu/releases/tag/v2.0.0) · [English](README.en.md) · [Claude 监督手册](skills/moju/SKILL.md) · [许可](LICENSE)
 
-MoJu 把一次 Codex 开发任务拆成可核对的验收项。你可以让 Claude 制定标准、审查改动，也可以从命令行或 Python 直接调用本机 Codex。每轮单独保存任务说明、执行日志和报告，方便追查“改了什么、测了什么、哪些还没验证”。
+MoJu 让 Claude 按验收标准监督本机 Codex，也可以由你直接使用 CLI 或 Python 复核。每轮对照模型报告、命令日志和文件变化，记录哪些结果已复现、哪些需要返工。
 
-例如，修复 CSV 导出时，把“支持中文”写成“含中文、逗号和换行的字段，导出后重新读入应与原值相同”。Codex 提交测试证据，你或 Claude 再用另一组数据复核。
+例如，Codex 声称 `npm test` 通过，但日志里退出码为 1，测试文件还被删除了。MoJu 会标出这两处矛盾，暂停自动推进。下一轮不再删文件，也不会自动消除上一轮的高风险告警。[查看对应测试](tests/test_flow.py)
 
-## [MoJu 2.0.0 · 正式版下载](https://github.com/miaoluoxue/MoJu/releases/tag/v2.0.0)
+## 选择安装方式
 
-新项目用 `moju plan --root ROOT --job JOB "需求" --item "A1:验收标准"`，先读 [闭环操作说明](skills/moju/SKILL.md) 再批准计划；仅 `plan` 不调用模型。以下为仍可使用的旧版入口。
+| 使用场景 | 操作 |
+| --- | --- |
+| Claude 技能 | 导入 [moju.skill](https://github.com/miaoluoxue/MoJu/releases/download/v2.0.0/moju.skill)。本地插件市场用户可改用 [moju-plugin.zip](https://github.com/miaoluoxue/MoJu/releases/download/v2.0.0/moju-plugin.zip)，解压后添加目录。 |
+| Windows | 将 [install.ps1](https://github.com/miaoluoxue/MoJu/releases/download/v2.0.0/install.ps1) 与 [Wheel](https://github.com/miaoluoxue/MoJu/releases/download/v2.0.0/moju_codex-2.0.0-py3-none-any.whl) 放在同一空目录。检查脚本后在 PowerShell 运行 `./install.ps1`。使用 `.\.venv\Scripts\moju.exe doctor`，或先激活这个虚拟环境。 |
+| Python / 命令行 | 在虚拟环境中运行 `python -m pip install ./moju_codex-2.0.0-py3-none-any.whl`。从源码安装用 `python -m pip install .`，构建技能与插件用 `python build_skill.py`。 |
 
-Windows：把 `install.ps1` 和 Wheel 放到同一个空目录，检查脚本后运行 `./install.ps1`，再用 `.venv/Scripts/moju.exe`。其他平台在虚拟环境运行 `python -m pip install ./moju_codex-2.0.0-py3-none-any.whl`。也可直接导入 `moju.skill`。以下为新版任务模式，先创建再复核合同；`resume` 和 `start` 会写项目、消耗额度。
+需要 Python 3.9+。开发任务建议使用干净的 Git 工作区，委派前配置 [Codex CLI](https://github.com/openai/codex)。`moju doctor` 检查本机命令参数，不调用模型。它优先读取 `CODEX_BIN`，也支持查找 Windows 商店版和 PATH。MoJu 沿用当前 CLI 配置，包括已生效的 CC Switch 配置，不自动切换服务商。`moju probe` 会发起可能计费的只读请求；普通文本模式用 `moju probe --plain`。
+
+## 第一次使用：先规划，不调用模型
+
+以下命令在**目标项目根目录**运行。`../csv-review` 必须是尚不存在的目录，且不能与项目目录互相嵌套。示例假设项目已有 `tests` 目录和可运行的 Python unittest 测试。
 
 ```sh
-moju init "Fix CSV export" --root ../my-app --job ../demo --item "Round-trip quoted fields" --limit 3
-moju status --job ../demo
-moju resume --root ../my-app --job ../demo
-moju review --job ../demo
-moju dashboard ../demo -o report.html
+moju plan "修复 CSV 导出" --root . --job ../csv-review --item "A1:中文、逗号及换行字段可原样读回" --cmd "tests=python -m unittest discover -s tests"
+moju state --job ../csv-review
 ```
+
+预期状态为 **PLAN**。检查 `requirement.md`、`project.md`、`roadmap.md` 和 `job.json`，补齐反例和基线。默认每三个验收项分成一组，可在批准前调整里程碑、验证命令和允许路径。范围规则用于审计，并非文件写入隔离。批准后合同会冻结；修改目标应保留旧记录，另建任务。
+
+使用 Claude 时也可以直接说：
+
+> 用 MoJu 为这个项目制定 CSV 导出修复计划。先给我看范围和验证命令。获准后让 Codex 实现，你用含逗号、中文和换行的独立样本回读，不要用模型自报代替验收。
+
+## 走完一次验收
+
+**1. 委派一轮。** 确认允许当前服务处理项目内容、消耗额度和写入工作区。批准计划和实际派工是两步。
+
+```sh
+moju state --job ../csv-review --action approve
+moju resume --root . --job ../csv-review
+moju audit --job ../csv-review --turn 1
+```
+
+`resume` 一次只执行当前里程碑。也可改用 `moju run . ../csv-review A1`，编号必须恰好覆盖当前里程碑，不要两条都跑。读取 `turn-001/audit.txt` 和 `audit.json`，核对实际差异。审计是启发式检查，不扫描 Git 忽略项，大文件及二进制只记录指纹。报告和日志可能包含私有内容。
+
+**2. 独立验证。** 先检查命令和 Codex 改过的代码。下列命令会直接在宿主机执行测试，只能在可信、隔离且已获准的环境使用。
+
+```sh
+moju verify --job ../csv-review --approve
+```
+
+检查 `verify-001/verify.json` 和日志。若所有测试通过，且你确认覆盖了 A1，才使用下例。请用实测证据替换示例文字；重验目录会带新序号。
+
+```sh
+moju decide --job ../csv-review --item "A1=PASS:verify-001/verify.json#tests 退出码 0，独立样本逐字段一致"
+moju state --job ../csv-review --action done
+moju final --job ../csv-review
+```
+
+**3. 按结果分支。** 每项都要有裁决。查看 `moju state --job ../csv-review` 的 `phase` 和 `next_action`，不要跳过验证。
+
+| 当前结果 | 接下来怎么做 |
+| --- | --- |
+| 已通过，还有下一里程碑 | `state --action advance`，再派下一轮。最后一组通过且有完整回归记录才可 `done`。 |
+| 失败 | 以 `A1=FAIL:实际与预期、复现步骤、证据位置` 裁决，再 `state --action rework`，更新 `brief.txt` 后重新委派。 |
+| 缺少证据 | 用 `A1=UNVERIFIED:原因`，再 `state --action verify_more`。高风险告警确已排除时才给 `decide` 加 `--resolve` 说明。 |
+| 暂停或中断 | 先核对 `state.json`、`ledger.txt` 与最近记录。`PAUSED` 用 `state --action resume` 恢复阶段；`AUDIT` 继续复核，`DECIDE` 继续裁决后的动作，只有 `DISPATCH` 才派工。 |
+
+表中简写命令均需加 `moju` 和 `--job ../csv-review`。`final` 也可在未完成时生成阶段报告；只有 `DONE` 表示完成。`moju dashboard ../csv-review -o review.html` 导出离线快照，输出文件不能已存在。
+
+## 自动模式与预算
+
+无 Claude 监督时可用 `moju loop --job ../csv-review --approve` **替代手动派工**。先批准计划，确保所有验收项映射到已审查的独立命令。它会运行模型和宿主机测试。高风险告警、依赖改动、用量缺失或验证不确定时可能暂停。不要与手动派工并行。`plan --auto` 只跳过计划确认，不会启动循环。
+
+默认最多 16 轮、每轮 1800 秒、每个里程碑 6 轮。连续两轮同项失败触发策略调整，最多调整两次。20 万 Token 是按已报告用量检查的轮间阈值，不是费用上限。`stop --job` 请求轮间暂停，不会强杀进程。遇到 `running.lock` 先排查残留进程和工作区，勿直接删锁重跑。
+
+## Python 与兼容性
 
 ```python
 from moju import MoJu
-agent = MoJu('../my-app', '../demo')
-print(agent.status())
+agent = MoJu('.', '../csv-review')  # 打开 plan 已创建的任务
+print(agent.status()['workflow']['phase'])
 ```
 
-`start` 合并初始化和执行。`stop --job ../demo` 在下一轮前暂停；`resume` 读取记录开启新会话，不复原模型上下文。意外中断须先检查进程和差异，确认停止后才可移除残留 running.lock。看板是本地快照，重新生成需换文件名。`--model` 选择当前 CLI 支持的模型。`--token-limit` 在轮次之间检查已报告用量，不能限制单轮费用。
+[example.py](example.py) 默认只读状态。`agent.resume()` 会提交一轮，只有 `DISPATCH` 才能调用。v2 规划与裁决请使用 CLI。**`init`、`start`、`create_project()` 仍创建 1.x 任务**；旧任务按原流程继续，不要直接给旧合同添加 `version: 2`。
 
-仅在可信隔离环境显式使用 `--verify --rounds 2`：会在宿主机执行项目及模型修改后的 unittest 代码。仅在模型报告通过而独立测试失败（7）时才返工；空测试、跳过、重复失败或预算不足则停止。
+- `status` / `review`：汇总历史和最近报告。`run` 返回 0 仅为自报通过；1/2 环境或参数问题，4 超时，5 证据不足，6 文本待复核；独立验证非通过时可能返回 7。
+- `batch --help`：基于已提交 HEAD 创建并行工作树，不自动合并。`bridge --help`：单次人工确认的跨环境交接，不同步 v2 状态。
+- `agents --help`：经同意后插入或移除 AGENTS.md 约束。`look --help`：截图对比，需要可选依赖 Pillow。
 
-`moju batch --root ../my-app --out ../parallel --workers 2 --task "Fix CSV" --task "Fix UI"` 从已提交的 HEAD 创建独立工作树，不自动合并或清理。跨环境时，在独立交换目录写入 `request.json`，内容为 `{"goal":"Fix CSV"}`，本机执行 `moju bridge --share ../exchange --root ../my-app --job ../fresh`，核对后输入 APPROVE。每个交换目录仅一次，result.json 的 ok 只表示模型自报成功。
+[44 项本地测试记录](https://github.com/miaoluoxue/MoJu/releases/download/v2.0.0/tests.txt) 包含模拟 CLI，不代表所有服务商、原生 Windows 和插件加载都经过实测。[提交脱敏反馈](https://github.com/miaoluoxue/MoJu/issues)。
 
-## 快速开始
-
-需要 Python 3.9+、Git 和配置好的 [Codex CLI](https://github.com/openai/codex)。以下示例使用 `python`；Windows 可换成 `py -3`，macOS/Linux 可换成 `python3`。
-
-```sh
-git clone https://github.com/miaoluoxue/MoJu.git
-cd MoJu
-python moju.py doctor
-```
-
-`doctor` 只检查 CLI 路径、版本和可用参数，不调用模型。若找不到 CLI，可将 `CODEX_BIN` 设为可执行文件的完整路径。Windows 也会尝试查找微软商店版内置 CLI。
-
-MoJu 沿用 Codex 当前配置，包括通过 CC Switch 生效的配置。它不会切换服务商。`doctor` 无法确认服务端能力；如需实测，运行 `python moju.py probe`。若建议文本模式，改用 `python moju.py probe --plain`。每次探测都会在空目录发起一次只读模型请求，可能计费。
-
-## 用 Claude 监督开发
-
-在仓库根目录运行 `python build_skill.py`，将生成的 `dist/moju.skill` 导入支持该格式的客户端。可先查看[技能指令](skills/moju/SKILL.md)，再这样提出需求：
-
-> 使用 MoJu 接管这个项目。先复现 CSV 导出问题，只改导出器和测试。让 Codex 实现修复，你用另一组数据独立验证，列出没有验证的情况。
-
-客户端需能访问项目和本机 CLI，才能直接委派。若环境隔离，可在本机执行下方命令，再交回脱敏报告。MoJu 每次执行一轮，不是常驻后台服务。
-
-## 用命令行运行一轮
-
-假设 `../my-app` 是你信任的干净 Git 工作区。在它**外部**新建 `../csv-job`，放入两个 UTF-8 文件。目录不能互相嵌套。
-
-**`job.json`** 定义验收项和最大轮数：
-
-```json
-{
-  "goal": "修复 CSV 导出",
-  "scope": "只修改导出器和测试，保持公开接口不变",
-  "items": {
-    "A1": "中文、逗号和换行字段导出后能无损读回",
-    "A2": "原有测试无新增失败"
-  },
-  "limit": 3
-}
-```
-
-**`brief.txt`** 说明本轮如何验证：
-
-```text
-先用最小样例复现，再修复并运行回归测试。报告实际命令、结果和未验证项。
-```
-
-确认允许当前模型服务处理该项目后，选择命令行或 Python 其中一种执行。`run` 可写入项目并消耗额度。文本模式在命令末尾加 `--plain`。
-
-```sh
-python moju.py run ../my-app ../csv-job A1 A2 --timeout 600
-```
-
-## 从 Python 调用
-
-在虚拟环境中从仓库根目录运行 `python -m pip install .`，即可使用 `import moju` 和 `moju` 命令。以下代码与上面的命令等效，重复执行会启动新一轮。另见 [example.py](example.py)。
-
-```python
-import moju
-
-result = moju.run('../my-app', '../csv-job', ['A1', 'A2'], timeout=600)
-print(result.code, result.message)
-print(result.directory, result.report)
-```
-
-## 如何验收
-
-打开 `../csv-job/turn-001/`，核对 `report.json` 或 `report.txt`、`events.jsonl` 或 `stdout.txt`，再检查项目差异并重跑关键测试。日志可能包含私有源码，请勿直接公开。
-
-| `run` 返回码 | 含义与下一步 |
-| --- | --- |
-| `0` | 结构化报告自报通过；仍需独立验证。 |
-| `6` | 普通文本已保存，等待人工复核。 |
-| `5` | 回执不完整或验收项未通过，检查记录。 |
-| `4` | 超时；先检查残留进程和已写入的文件。 |
-| `1` / `2` | 检查环境、输入、执行错误或轮次上限。 |
-
-标准模式需要 `--json` 和 `--output-schema`。旧版 CLI 可尝试 `--plain`；无法识别沙箱选项时停止。失败也可能留下改动，检查后再决定是否重跑。轮次上限不是费用上限。
-
-## 许可与致谢
-
-MoJu 源码公开，非商业用途按[许可证](LICENSE)免费使用。企业内部生产、商业软件开发、收费外包等用途须事先取得书面授权。可通过 [Issues](https://github.com/miaoluoxue/MoJu/issues) 联系落雪喵，请勿提交敏感信息。
-
-工作流受 [Whetstone](https://github.com/shoal-rat/whetstone) 启发。第三方材料适用各自的许可，详见[第三方声明](THIRD_PARTY_NOTICES)。
+MoJu 源码公开，非商业用途按[许可证](LICENSE)免费使用，商业用途须事先取得书面授权。工作流受 [Whetstone](https://github.com/shoal-rat/whetstone) 启发，见[第三方声明](THIRD_PARTY_NOTICES)。
