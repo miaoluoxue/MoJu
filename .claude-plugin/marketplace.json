@@ -1,0 +1,11 @@
+{
+  "name": "moju-local",
+  "owner": {"name": "落雪喵"},
+  "plugins": [
+    {
+      "name": "moju",
+      "source": "./",
+      "description": "本地 MoJu 任务验收插件。安装前请阅读非商业使用许可。"
+    }
+  ]
+}

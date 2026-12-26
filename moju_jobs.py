@@ -67,6 +67,11 @@ class MoJu:
             state = '执行中或中断'
         if (self.job/'STOP').exists():
             state = '请求暂停'
+        if config.get('version')==2:
+            workflow=read(self.job/'state.json')
+            return dict(goal=config['goal'],root=str(self.root),job=str(self.job),limit=config['limit'],
+                        items={k:v['text'] for k,v in config['items'].items()},turns=turns,
+                        state=workflow['phase'],workflow=workflow)
         return dict(goal=config['goal'], root=str(self.root), job=str(self.job), items=config['items'],
                     limit=config['limit'], state=state, turns=turns)
 
@@ -80,6 +85,13 @@ class MoJu:
         return self.resume(**kwargs)
 
     def resume(self, *, rounds=1, verify=False, plain=False, timeout=1800, token_limit=None):
+        if read(self.job/'job.json').get('version')==2:
+            from moju_flow import Flow
+            from moju import run
+            flow=Flow(self.job)
+            if rounds!=1 or verify or token_limit is not None:
+                raise ValueError('V2 uses contract budgets, verify or loop --approve')
+            return run(self.root,self.job,flow.ids,plain=plain,timeout=timeout,model=self.model)
         if not 1 <= rounds <= 100 or (rounds > 1 and (not verify or plain)):
             raise ValueError('Multi-turn requires --verify and structured mode')
         if token_limit is not None and token_limit <= 0:

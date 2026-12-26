@@ -6,9 +6,11 @@ MoJu turns a Codex task into a set of checks you can review. Have Claude define 
 
 For example, instead of asking for “better CSV support,” require that fields containing Chinese text, commas and line breaks survive a round trip. Ask Codex for test results, then verify with a different sample.
 
-## [Download 1.5 Beta](https://github.com/miaoluoxue/MoJu/releases/tag/v1.5.0-beta.1)
+## MoJu 2.0 RC1 · local candidate
 
-Windows: put the wheel and `install.ps1` in an empty directory, inspect and run `./install.ps1`, then use `.venv/Scripts/moju.exe`. Elsewhere run `python -m pip install ./moju_codex-1.5.0b1-py3-none-any.whl` in a venv. Alternatively import `moju.skill`. Inspect the new job before running it. `resume` and `start` can modify files and incur charges.
+Use `moju plan --root ROOT --job JOB "goal" --item "A1:criterion"` for new jobs. Review the generated contract before `moju state --job JOB --action approve`. `resume` dispatches one milestone; inspect `audit`, then `verify --approve` only for trusted host commands. `decide` records evidence, `state --action advance` moves on, and `state --action done` requires regression checks. See [supervisor playbook](skills/moju/SKILL.md). Legacy workflow below.
+
+Windows: put the wheel and `install.ps1` in an empty directory, inspect and run `./install.ps1`, then use `.venv/Scripts/moju.exe`. Elsewhere run `python -m pip install ./moju_codex-2.0.0rc1-py3-none-any.whl` in a venv. Alternatively import `moju.skill`. Inspect the new job before running it. `resume` and `start` can modify files and incur charges.
 
 ```sh
 moju init "Fix CSV export" --root ../my-app --job ../demo --item "Round-trip quoted fields" --limit 3

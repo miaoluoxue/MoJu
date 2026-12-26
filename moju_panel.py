@@ -1,4 +1,4 @@
-"""Render a self-contained, read-only Moju project snapshot."""
+"""Render a self-contained, read-only MoJu project snapshot."""
 
 from html import escape
 
@@ -7,15 +7,42 @@ def _text(value):
     return escape(str(value)) if value is not None and value != '' else '—'
 
 
+def _amount(value):
+    return f'{value:,}' if isinstance(value, int) else ('—' if value is None else str(value))
+
+
+def _workflow(data):
+    if not data:
+        return ''
+    spent, budget = data.get('spent', {}), data.get('budget', {})
+    current = data.get('current_milestone')
+    milestone = data.get('milestones', {}).get(current, {})
+    metrics = [
+        ('阶段', data.get('phase')), ('里程碑', current),
+        ('Token', f"{_amount(spent.get('tokens_reported'))} / {_amount(budget.get('token_limit'))}"),
+        ('停滞', f"{_amount(milestone.get('stall'))} / {_amount(budget.get('max_stall_rounds'))}"),
+        ('策略切换', milestone.get('strategy_switches')),
+    ]
+    labels = ''.join(f'<span>{name} <b>{_text(value)}</b></span>' for name, value in metrics)
+    lines = ''.join(f'<dt>{label}</dt><dd>{_text(data.get(key))}</dd>'
+                    for label, key in [('暂停原因','paused_reason'), ('下一步','next_action')]
+                    if data.get(key))
+    return f'<div class="metrics workflow">{labels}</div>' + (f'<dl>{lines}</dl>' if lines else '')
+
+
 def _turn(turn, number, longest, latest):
     code, seconds, tokens = (turn[k] for k in ('code', 'seconds', 'tokens'))
     status = 'unknown' if code is None else 'ok' if code == 0 else 'error'
+    verdict = turn.get('verdict')
+    if verdict:
+        status = {'PASS': 'ok', 'FAIL': 'error'}.get(str(verdict).upper(), 'unknown')
+    decision = f'<small class="decision">裁决：{_text(verdict)}</small>' if verdict else ''
     duration = '—' if seconds is None else f'{seconds:g} 秒'
     width = 0 if not longest or seconds is None else 100 * seconds / longest
     count = '—' if tokens is None else f'{tokens:,}'
     proof = escape(turn['check']) if turn['check'].strip() else '本轮未记录检查证据。'
     return f'''<details class="turn {status}"{' open' if latest else ''}>
-<summary><b class="index">{number:02}</b><strong>{_text(turn['name'])}</strong>
+<summary><b class="index">{number:02}</b><strong>{_text(turn['name'])}{decision}</strong>
 <span class="code">退出码 {_text(code)}</span><span class="time">{duration}
 <i style="width:{width:.2f}%"></i></span></summary>
 <div class="record"><div class="metrics"><span>模型 <b>{_text(turn['model'])}</b></span>
@@ -30,8 +57,14 @@ def _project(job, index):
     count = f"{len(turns)} / {job['limit']} 轮"
     link = f'''<a href="#project-{index}" data-state="{state}"><strong>{goal}</strong>
 <small>{_text(job['job'])}</small><span>{state}</span><small>{count}</small></a>'''
-    items = ''.join(f'<dt>{_text(key)}</dt><dd>{_text(desc)}</dd>'
-                    for key, desc in job['items'].items())
+    workflow = job.get('workflow') or {}
+    items = ''
+    for key, desc in job['items'].items():
+        item = workflow.get('items', {}).get(key, {})
+        items += f'<dt>{_text(key)}</dt><dd>{_text(desc)}'
+        if item:
+            items += f'<small class="proof">{_text(item.get("status"))} · {_text(item.get("evidence"))}</small>'
+        items += '</dd>'
     longest = max((t['seconds'] or 0 for t in turns), default=0)
     history = ''.join(_turn(t, i, longest, i == len(turns))
                       for i, t in enumerate(turns, 1))
@@ -42,7 +75,7 @@ def _project(job, index):
 <dt>任务目录</dt><dd>{_text(job['job'])}</dd></dl>
 <details class="items"><summary>验收项（{len(job['items'])}）</summary>
 <dl>{items or '<dt>暂无验收项</dt>'}</dl></details>
-<div class="line heading"><h2>执行历史</h2>{controls}</div>
+{_workflow(workflow)}<div class="line heading"><h2>执行历史</h2>{controls}</div>
 {'<p>色条表示本轮耗时相对最长一轮的比例。退出码不代表验收结果。</p>' if history else ''}
 <div class="rail">{history or '<p>暂无执行记录。执行首轮后重新生成面板。</p>'}</div>
 </article>'''
@@ -54,7 +87,7 @@ def render(jobs):
     projects = [_project(job, i) for i, job in enumerate(jobs)]
     links = ''.join(link for link, _ in projects)
     articles = ''.join(article for _, article in projects)
-    return _HEAD + f'''<header><div><b>Moju</b> 项目面板<small>离线快照</small></div></header>
+    return _HEAD + f'''<header><div><b>MoJu</b> 项目面板<small>离线快照</small></div></header>
 <main><aside><div class="line"><h2>项目</h2><output aria-live="polite">{len(jobs)}</output></div>
 <div id="filters" hidden><input type="search" aria-label="搜索项目" placeholder="搜索目标、路径或证据">
 <select aria-label="按项目状态筛选"><option value="">全部状态</option></select></div>
@@ -67,7 +100,7 @@ _HEAD = '''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moju 项目面板</title><style>
+<title>MoJu 项目面板</title><style>
 :root{--ink:#132644;--fog:#edf3fa;--blue:#2451bb;--jade:#007760;--amber:#985400;--muted:#526784;--rule:#d4dfed}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -89,6 +122,8 @@ a:hover,button:hover,summary:hover{background:#f4f8ff}a[aria-current]{background
 article,#empty{background:white;padding:clamp(18px,3vw,44px);border-top:4px solid var(--blue);margin:0 0 22px;scroll-margin:12px}
 dl{display:grid;grid-template-columns:minmax(60px,auto) 1fr;gap:6px 14px;font-size:14px}dd{margin:0;white-space:pre-wrap}
 .items{border-block:1px solid var(--rule);margin:24px 0 32px}.items summary{color:var(--blue);padding:12px 0;font-weight:600}.items dt{color:var(--blue);max-width:9em}
+.workflow{gap:6px 20px;border-left:4px solid var(--blue);padding-left:12px;margin-bottom:12px}
+.workflow~.heading{margin-top:22px}.decision,.proof{display:block;font-weight:500}.decision{color:var(--tone)}
 .heading+p{margin:8px 0 18px}.rail{position:relative}.turn{--tone:var(--muted);position:relative;padding-left:46px}.ok{--tone:var(--jade)}.error{--tone:var(--amber)}
 .turn:not(:last-child):before{content:"";position:absolute;top:34px;bottom:-34px;left:17px;width:2px;background:var(--rule)}
 .turn summary{display:grid;grid-template-columns:minmax(0,1fr) auto 90px 14px;align-items:center;gap:16px;min-height:68px;padding:12px 6px;border-bottom:1px solid var(--rule);list-style:none}

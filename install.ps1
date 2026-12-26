@@ -1,6 +1,6 @@
 # Run .\install.ps1 in a trusted source tree or beside the beta wheel.
 $ErrorActionPreference = 'Stop'
-$version = '1.5.0b1'
+$version = '2.0.0rc1'
 $wheel = Join-Path $PSScriptRoot "moju_codex-$version-py3-none-any.whl"
 $venv = Join-Path $PSScriptRoot '.venv'
 
